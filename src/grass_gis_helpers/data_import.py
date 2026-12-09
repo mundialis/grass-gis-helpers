@@ -16,6 +16,8 @@
 #
 ############################################################################
 
+# pylint: disable=C0302
+
 import glob
 import os
 import pathlib
