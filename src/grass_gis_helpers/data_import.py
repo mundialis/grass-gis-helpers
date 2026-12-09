@@ -174,14 +174,29 @@ def get_files_from_tindices(tindices, aoi=None):
     """
     files = []
     for tindex in tindices:
+        if aoi:
+            orig_region = f"orig_region_{grass.tempname(8)}"
+            grass.run_command(
+                "g.region",
+                save=orig_region,
+            )
+            grass.run_command(
+                "g.region",
+                vector=aoi,
+                flags="a",
+                quiet=True,
+            )
         tindex_vect = os.path.basename(tindex).replace(".gpkg", "")
         grass.run_command(
             "v.import",
             input=tindex,
             output=tindex_vect,
+            extent="region",
             overwrite=True,
             quiet=True,
         )
+        if aoi:
+            general_cleanup(orig_region=orig_region)
         try:
             tiles = get_list_of_tindex_locations(tindex_vect, aoi)
             # check if tiles path is absolute
