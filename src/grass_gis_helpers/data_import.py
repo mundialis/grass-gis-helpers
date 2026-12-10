@@ -16,6 +16,8 @@
 #
 ############################################################################
 
+# pylint: disable=C0302
+
 import glob
 import os
 import pathlib
@@ -27,7 +29,7 @@ import wget
 
 import grass.script as grass
 
-from .cleanup import rm_vects, general_cleanup
+from .cleanup import general_cleanup
 from .general import communicate_grass_command
 from .raster import rename_raster
 from .vector import patch_vectors
@@ -154,8 +156,10 @@ def get_list_of_tindex_locations(tindex, aoi=None, column="location"):
             )["values"].values()
         ]
     finally:
-        rm_vects([tindex_clipped])
-        general_cleanup(orig_region=orig_region, rm_vectors=[aoi_buf])
+        general_cleanup(
+            orig_region=orig_region,
+            rm_vectors=[tindex, tindex_clipped, aoi_buf],
+        )
     return tiles
 
 
@@ -172,6 +176,18 @@ def get_files_from_tindices(tindices, aoi=None):
     """
     files = []
     for tindex in tindices:
+        if aoi:
+            orig_region = f"orig_region_{grass.tempname(8)}"
+            grass.run_command(
+                "g.region",
+                save=orig_region,
+            )
+            grass.run_command(
+                "g.region",
+                vector=aoi,
+                flags="a",
+                quiet=True,
+            )
         tindex_vect = os.path.basename(tindex).replace(".gpkg", "")
         grass.run_command(
             "v.import",
@@ -181,6 +197,8 @@ def get_files_from_tindices(tindices, aoi=None):
             overwrite=True,
             quiet=True,
         )
+        if aoi:
+            general_cleanup(orig_region=orig_region)
         try:
             tiles = get_list_of_tindex_locations(tindex_vect, aoi)
             # check if tiles path is absolute
